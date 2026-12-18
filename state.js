@@ -1,5 +1,5 @@
 // Shared data and helpers. Loaders update S, then call changed() so the current screen redraws.
-import { createClient } from "./vendor/supabase-js-2.119.2.js"; // a copy kept in the app: no outside server can change it (tools/build-supabase-js.sh)
+import { createClient } from "./vendor/supabase-js-2.120.1.js"; // a copy kept in the app: no outside server can change it (tools/build-supabase-js.sh)
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 import { initial, fitSize, todosFor, splitMatches, snippetAround, dayLabel, timeLabel, unreadIds, mergeMessages, every } from "./lib.js";
 
@@ -17,12 +17,13 @@ export const TICK = '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" 
 
 export const S = {
   me: null, myEmail: "",
-  people: {}, chats: [], messages: [], reactions: [], todos: [], games: [],
+  people: {}, chats: [], messages: [], reactions: [], todos: [], games: [], moments: [], events: [],
   screen: "home",  // a <section> id in index.html: login, name-step, home, the five tabs, or chat, chat-info, diary-entry, game
   chatId: null,    // the open chat, on the chat and chat-info screens
   gameId: null,    // the open game, when screen is "game" ("phone" for a game against the phone)
   todoChat: null,  // whose to-do list is showing
   assignee: "",    // who a new to-do is for ("" = anyone)
+  calMonth: null,  // the month the calendar shows (a Date at the 1st); null = this month
 };
 
 let redraw = () => {}, keepTimer = null, forgetting = false;
@@ -45,7 +46,7 @@ export const setPref = (key, value) => { try { value == null ? localStorage.remo
 
 // ---------- a copy on this phone, so the app opens with no connection and fetches only what's new ----------
 // Chats, messages, reactions, to-dos, games and names. The diary is not kept here: it needs a connection.
-const KEPT = ["people", "chats", "messages", "reactions", "todos", "games", "todoChat"];
+const KEPT = ["people", "chats", "messages", "reactions", "todos", "games", "events", "todoChat"];
 const copyKey = () => `saved:${S.me}`;
 function keepCopy() {
   if (forgetting || !S.me || !S.messages.length) return; // never write a copy back while (or after) the phone is being cleared
@@ -81,7 +82,7 @@ export const otherEmail = (c) => c.members.find((e) => e !== S.myEmail);
 export const personByEmail = (e) => Object.values(S.people).find((p) => p.email === e);
 export const chatName = (c) => personByEmail(otherEmail(c))?.name ?? otherEmail(c) ?? "Chat"; // email until they join
 export const nameOf = (id) => (id === S.me ? "You" : S.people[id]?.name ?? "Someone");
-export const snippet = (m) => (m?.body ? m.body.slice(0, 80) : m?.image_path ? "📷 Photo" : "");
+export const snippet = (m) => (m?.body ? m.body.slice(0, 80) : m?.image_path ? "📷 Photo" : m?.audio_path ? "🎤 Voice note" : "");
 export const unreadIn = (cid) => S.messages.filter((m) => m.chat_id === cid && m.sender !== S.me && !m.read_at).length;
 // What's waiting for you: the tile badges and the home cards both count these.
 export const myTodos = () => todosFor(S.todos, S.me);
@@ -133,13 +134,22 @@ const PHOTO_CACHE = "sanfit-photos";
 const urls = {};
 export function fileUrl(bucket, path) {
   const key = `${bucket}/${path}`;
-  urls[key] ??= photoFromPhoneOrDownload(bucket, path).then((u) => {
+  urls[key] ??= mediaFromPhoneOrDownload(bucket, path, PHOTO_TYPES).then((u) => {
     if (!u) delete urls[key]; // try again next time
     return u;
   });
   return urls[key];
 }
-async function photoFromPhoneOrDownload(bucket, path) {
+// A voice note as a playable link (audio types only; nothing else becomes a link on this site).
+export function audioUrl(bucket, path) {
+  const key = `${bucket}/${path}`;
+  urls[key] ??= mediaFromPhoneOrDownload(bucket, path, AUDIO_TYPES).then((u) => {
+    if (!u) delete urls[key]; // try again next time
+    return u;
+  });
+  return urls[key];
+}
+async function mediaFromPhoneOrDownload(bucket, path, types) {
   const name = new URL(`photo/${bucket}/${path}`, location.href); // a label in the store, never fetched
   const store = await window.caches?.open(PHOTO_CACHE).catch(() => null);
   let res = await store?.match(name);
@@ -150,10 +160,11 @@ async function photoFromPhoneOrDownload(bucket, path) {
     await store?.put(name, res.clone()).catch(() => {});
   }
   const blob = await res.blob();
-  // Only real image types become a link on this site; an SVG or HTML "photo" could run code here if opened.
-  return PHOTO_TYPES.has(blob.type) ? URL.createObjectURL(blob) : null;
+  // Only the right kind becomes a link; an SVG, HTML or other file could run code here if opened.
+  return types.has(blob.type) ? URL.createObjectURL(blob) : null;
 }
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"]);
+const AUDIO_TYPES = new Set(["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/x-m4a", "audio/aac", "audio/mp4a-latm"]);
 
 // A private photo as an <img>; tap it to see it full screen.
 export function photo(bucket, path, alt = "") {
@@ -272,5 +283,19 @@ export async function loadGames(onlyChanged = false) {
   const data = await fetchRows(newest ? query.gt("updated_at", newest) : query);
   if (!data) return;
   S.games = newest ? [...data, ...S.games.filter((g) => !data.some((d) => d.id === g.id))] : data;
+  changed();
+}
+// The shared family photo album, newest first.
+export async function loadMoments() {
+  const data = await fetchRows(allRows(() => sb.from("moments").select("*").order("created_at", { ascending: false }).order("id", { ascending: false })));
+  if (!data) return;
+  S.moments = data;
+  changed();
+}
+// The family calendar: every event, soonest first.
+export async function loadEvents() {
+  const data = await fetchRows(allRows(() => sb.from("events").select("*").order("when_at").order("id")));
+  if (!data) return;
+  S.events = data;
   changed();
 }

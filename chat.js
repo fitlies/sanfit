@@ -1,6 +1,6 @@
 // Chats tab: the chat list, one open chat, replies, reactions, sending text and photos.
 import { dayLabel, timeLabel, shortWhen, countdownText, nextCountdown } from "./lib.js";
-import { S, sb, $, el, TICK, changed, open, save, alertBox, photo, uploadPhoto, fillAvatar, chatName, nameOf, snippet, unreadIn, personByEmail, otherEmail, loadReactions } from "./state.js";
+import { S, sb, $, el, TICK, changed, open, save, alertBox, photo, uploadPhoto, audioUrl, fillAvatar, chatName, nameOf, snippet, unreadIn, personByEmail, otherEmail, loadReactions } from "./state.js";
 
 const TICKS = '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 6l3 3 6-7M7 8l1 1 6-7"/></svg>';
 const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
@@ -125,6 +125,14 @@ function bubble(m, first) {
     const img = photo("photos", m.image_path, "Photo");
     img.onload = () => stick && scrollBottom();
     b.append(img);
+  }
+  if (m.audio_path) {
+    b.classList.add("voice");
+    const au = el("audio");
+    au.controls = true;
+    au.setAttribute("aria-label", "Voice note");
+    audioUrl("voice", m.audio_path).then((u) => u && (au.src = u));
+    b.append(au);
   }
   if (m.body) b.append(el("span", "text", m.body));
   const meta = el("span", "meta", timeLabel(m.created_at));
@@ -299,4 +307,58 @@ $("#file").onchange = async (e) => {
   }
   s.hidden = true;
 };
+
+// ---------- voice notes ----------
+let recorder = null, chunks = [], recTimer = null, recCid = null, recReply = null;
+const mic = $("#mic");
+
+mic.onclick = async () => {
+  if (recorder) { stopVoice(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recCid = S.chatId; recReply = replyTo; // the chat and reply it was recorded in, even if you move around before stopping
+    chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = sendVoice;
+    recorder.start();
+    mic.classList.add("rec");
+    mic.setAttribute("aria-label", "Stop and send");
+    text.placeholder = "Recording… tap the mic to stop";
+    text.disabled = true;
+    const started = Date.now();
+    recTimer = setInterval(() => {
+      $("#chat-status").hidden = false;
+      $("#chat-status").textContent = `Recording ${Math.round((Date.now() - started) / 1000)}s`;
+    }, 1000);
+  } catch {
+    alertBox({ message: "Allow the microphone, then try again." });
+  }
+};
+
+function stopVoice() {
+  if (!recorder) return;
+  clearInterval(recTimer);
+  $("#chat-status").hidden = true;
+  mic.classList.remove("rec");
+  mic.setAttribute("aria-label", "Record a voice note");
+  text.placeholder = "Message";
+  text.disabled = false;
+  recorder.stop();
+}
+
+async function sendVoice() {
+  const base = (recorder?.mimeType || "audio/webm").split(";")[0];
+  const blob = new Blob(chunks, { type: base });
+  recorder.stream.getTracks().forEach((t) => t.stop());
+  recorder = null;
+  const cid = recCid, reply = recReply;
+  clearReply(); toLatest();
+  const ext = base.includes("mp4") || base.includes("m4a") ? "m4a" : base.includes("webm") ? "webm" : "ogg";
+  const path = `${cid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  if (!(await save(sb.storage.from("voice").upload(path, blob, { contentType: base })))) return;
+  const { data, error } = await sb.from("messages").insert({ chat_id: cid, audio_path: path, reply_to: reply }).select().single();
+  if (error) { alertBox(error); await sb.storage.from("voice").remove([path]).catch(() => {}); return; } // the message failed: don't leave its recording behind
+  addMsg(data);
+}
 

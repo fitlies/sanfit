@@ -127,8 +127,8 @@ header small { display: block; font-size: 12.5px; color: var(--muted); }
   background: var(--bar); color: var(--accent); box-shadow: 0 0 0 1.5px var(--line); }
 .me .gear svg { width: 13px; height: 13px; }
 .me[aria-current="page"] .avatar { box-shadow: 0 0 0 2px var(--bar), 0 0 0 4px var(--accent); }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 12px 8px; }
-.tiles button { display: grid; justify-items: center; gap: 6px; padding: 0; min-width: 0; font-size: 12.5px; font-weight: 500; }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 12px 8px; }
+.tiles button { display: grid; justify-items: center; gap: 6px; padding: 0; min-width: 0; font-size: 11.5px; font-weight: 500; }
 .tile { position: relative; width: min(60px, 100%); aspect-ratio: 1; border-radius: 18px; display: grid; place-items: center;
   background: var(--chip); color: var(--accent); transition: background .15s, color .15s; }
 .tile svg { width: 28px; height: 28px; }
@@ -366,3 +366,34 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .dcard.bin { flex-wrap: wrap; gap: 4px 18px; }
 .dcard.bin .dmain { flex-basis: 100%; }
 .dcard.bin .btn { padding: 4px 0; }
+
+/* Moments (shared album) */
+.moments-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.moment { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--chip); }
+.moment img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.moment .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 8px 6px; font-size: 12.5px; color: #fff;
+  background: linear-gradient(transparent, rgba(0,0,0,.55)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moment .mx { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(0,0,0,.55); color: #fff; line-height: 1; font-size: 16px; }
+
+/* Calendar */
+.ev-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ev-bar button { font-size: 28px; padding: 0 12px; color: var(--accent); }
+.ev-bar b { font-size: 16px; font-weight: 600; }
+.ev-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ev-head { text-align: center; font-size: 12px; color: var(--muted); }
+.ev-day { aspect-ratio: 1; display: grid; align-content: center; justify-items: center; gap: 1px; border-radius: 10px;
+  background: var(--in); border: .5px solid var(--line); color: var(--ink); }
+.ev-day.blank { background: none; border: 0; }
+.ev-day.today { outline: 2px solid var(--accent); }
+.ev-day.sel { background: var(--accent); color: var(--on-accent); }
+.ev-num { font-size: 13px; }
+.ev-day.has .ev-num { font-weight: 700; }
+.ev-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.ev-day.sel .ev-dot { background: var(--on-accent); }
+
+/* Voice notes */
+.bubble.voice { padding: 4px 8px; }
+.bubble.voice audio { display: block; width: 210px; max-width: 100%; height: 40px; }
+.rec { color: var(--danger); font-size: 12.5px; font-weight: 600; }
+#mic.rec { background: var(--danger); color: #fff; }

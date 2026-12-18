@@ -1,5 +1,5 @@
 // Entry point: sign-in, which screen is showing, live updates. Each tile's screen lives in its own file.
-import { S, sb, $, onChange, alertBox, unreadIn, myTodos, myTurns, loadPeople, loadChats, loadMessages, loadReactions, loadTodos, loadGames, restoreCopy, forgetThisPhone } from "./state.js";
+import { S, sb, $, onChange, alertBox, unreadIn, myTodos, myTurns, loadPeople, loadChats, loadMessages, loadReactions, loadTodos, loadGames, loadMoments, loadEvents, restoreCopy, forgetThisPhone } from "./state.js";
 import { retryDelay } from "./lib.js";
 import { renderChatList, renderChat, addMsg, markRead } from "./chat.js";
 import { renderTodos } from "./todos.js";
@@ -9,6 +9,8 @@ import { renderGames, renderGame, gameChanged } from "./games.js";
 import { renderChatInfo } from "./chat-info.js";
 import { renderHome, renderTop } from "./home.js";
 import { renderFind, clearFind } from "./find.js";
+import { renderMoments } from "./moments.js";
+import { renderCalendar } from "./calendar.js";
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
@@ -16,7 +18,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 // Everything happens on the home screen: the greeting and tiles stay on top, and the tapped tile's screen opens below.
 const TABS = [...document.querySelectorAll("#top [data-tab]")].map((b) => b.dataset.tab); // the tiles, plus your photo for Settings
 const BARE = ["login", "name-step"]; // the only screens without the tiles
-const LIVE = { home: () => renderHome(openTile), search: () => renderFind(openTile), chats: renderChatList, chat: renderChat, todos: renderTodos, diary: renderDiary, games: renderGames, game: renderGame, "chat-info": renderChatInfo }; // redrawn on every change
+const LIVE = { home: () => renderHome(openTile), search: () => renderFind(openTile), chats: renderChatList, chat: renderChat, todos: renderTodos, diary: renderDiary, games: renderGames, game: renderGame, moments: renderMoments, calendar: renderCalendar, "chat-info": renderChatInfo }; // redrawn on every change
 const ENTER = { home: clearFind, settings: renderSettings, diary: enterDiary, chat: markRead }; // run on arrival (home: an empty search bar; chat: back from Chat info)
 const ROOTS = ["home", "search"]; // screens a tile opens on top of, so back returns to them
 const INSIDE = { chat: "chats", "chat-info": "chats", "diary-entry": "diary", game: "games" }; // screens inside a tab, and the tile that stays lit
@@ -140,7 +142,7 @@ async function startOnce() {
   if ((await loadPeople(startFailures > 0)) === false) return void (startTimer = setTimeout(start, retryDelay(startFailures++)));
   startFailures = 0;
   if (!S.people[S.me]) { S.screen = "name-step"; return render(); }
-  await Promise.all([loadChats(), loadMessages(), loadReactions(), loadTodos(), loadGames()]);
+  await Promise.all([loadChats(), loadMessages(), loadReactions(), loadTodos(), loadGames(), loadMoments(), loadEvents()]);
   subscribe();
   syncAlerts(); // a phone that has alerts on but the database lost them gets them back, without a visit to Settings
   if (BARE.includes(S.screen)) go("home"); // coming from sign-in or the name step; otherwise stay where you are
@@ -166,6 +168,8 @@ function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "todos" }, loadTodos)
     .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => loadPeople())
     .on("postgres_changes", { event: "*", schema: "public", table: "games" }, gameChanged)
+    .on("postgres_changes", { event: "*", schema: "public", table: "moments" }, loadMoments)
+    .on("postgres_changes", { event: "*", schema: "public", table: "events" }, loadEvents)
     .subscribe();
 }
 // Phones drop the connection in the background; catch up on return.
@@ -175,4 +179,6 @@ document.addEventListener("visibilitychange", () => {
   loadReactions();
   loadTodos();
   loadGames(true);
+  loadMoments();
+  loadEvents();
 });
