@@ -1,20 +1,20 @@
 /* Sanfit styles. Colours come from the variables at the top; dark mode swaps them. */
 :root {
   color-scheme: light; /* native controls and scrollbars follow the theme; data-theme is set before first paint */
-  --accent: #6A3FA0; --on-accent: #fff;
+  --accent: #9360BD; --on-accent: #fff;
   --ink: #1D1A22; --muted: #6C6577; --line: #DDD7E6;
-  --bar: rgba(248,246,251,.94); --wall: #ECE8F2; --doodle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%236A3FA0' stroke-opacity='.08' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 24c-4-6-13-2-9 5l9 8 9-8c4-7-5-11-9-5z'/%3E%3Ccircle cx='86' cy='22' r='6'/%3E%3Cpath d='M60 60l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z'/%3E%3Cpath d='M14 92q8-8 16 0t16 0'/%3E%3Cpath d='M92 88h16M100 80v16'/%3E%3C/svg%3E");
-  --in: #FFFFFF; --out: #E5DAFA; --read: #3B8DE0; --chip: #F2EEF8;
+  --bar: rgba(248,246,251,.94); --wall: #ECE8F2; --doodle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%239360BD' stroke-opacity='.08' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 24c-4-6-13-2-9 5l9 8 9-8c4-7-5-11-9-5z'/%3E%3Ccircle cx='86' cy='22' r='6'/%3E%3Cpath d='M60 60l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z'/%3E%3Cpath d='M14 92q8-8 16 0t16 0'/%3E%3Cpath d='M92 88h16M100 80v16'/%3E%3C/svg%3E");
+  --in: #FFFFFF; --out: #EADCF6; --read: #3B8DE0; --chip: #F3EBF9;
   --danger: #C0392B;
   font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   color: var(--ink); -webkit-text-size-adjust: 100%;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --accent: #B894F2; --on-accent: #1A1222;
+  --accent: #D2AEF7; --on-accent: #1E1029;
   --ink: #ECE8F2; --muted: #9C95A8; --line: #2E2936;
-  --bar: rgba(24,21,29,.94); --wall: #110E15; --doodle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23B894F2' stroke-opacity='.08' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 24c-4-6-13-2-9 5l9 8 9-8c4-7-5-11-9-5z'/%3E%3Ccircle cx='86' cy='22' r='6'/%3E%3Cpath d='M60 60l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z'/%3E%3Cpath d='M14 92q8-8 16 0t16 0'/%3E%3Cpath d='M92 88h16M100 80v16'/%3E%3C/svg%3E");
-  --in: #231F2A; --out: #3D2B5A; --read: #6CB4FF; --chip: #2A2532;
+  --bar: rgba(24,21,29,.94); --wall: #110E15; --doodle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23D2AEF7' stroke-opacity='.08' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 24c-4-6-13-2-9 5l9 8 9-8c4-7-5-11-9-5z'/%3E%3Ccircle cx='86' cy='22' r='6'/%3E%3Cpath d='M60 60l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z'/%3E%3Cpath d='M14 92q8-8 16 0t16 0'/%3E%3Cpath d='M92 88h16M100 80v16'/%3E%3C/svg%3E");
+  --in: #231F2A; --out: #45305E; --read: #6CB4FF; --chip: #302440;
 }
 /* Colour palettes chosen in Settings (data-accent on <html>): accent, the outgoing-bubble tint, and the tile chip. */
 :root[data-accent="blue"] { --accent: #2563B8; --on-accent: #fff; --out: #D8E6FA; --chip: #EAF0FA; }
@@ -203,9 +203,9 @@ header small { display: block; font-size: 12.5px; color: var(--muted); }
 .swatches input:checked + .sw { box-shadow: 0 0 0 2px var(--in), 0 0 0 4px var(--sw); }
 .swatches input:checked ~ i { color: var(--ink); }
 .swatches input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 4px; }
-.sw-purple { --sw: #6A3FA0; } .sw-blue { --sw: #2563B8; } .sw-teal { --sw: #0E7C86; }
+.sw-lilac { --sw: #9360BD; } .sw-blue { --sw: #2563B8; } .sw-teal { --sw: #0E7C86; }
 .sw-green { --sw: #2E7D52; } .sw-rose { --sw: #B03468; } .sw-orange { --sw: #B4581A; }
-:root[data-theme="dark"] .sw-purple { --sw: #B894F2; } :root[data-theme="dark"] .sw-blue { --sw: #7FB2FF; }
+:root[data-theme="dark"] .sw-lilac { --sw: #D2AEF7; } :root[data-theme="dark"] .sw-blue { --sw: #7FB2FF; }
 :root[data-theme="dark"] .sw-teal { --sw: #5FD3DC; } :root[data-theme="dark"] .sw-green { --sw: #6FD69B; }
 :root[data-theme="dark"] .sw-rose { --sw: #FF8AB8; } :root[data-theme="dark"] .sw-orange { --sw: #FFA96B; }
 .btn { padding: 10px 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }

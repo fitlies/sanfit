@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Only this app's own files may run here (the theme script below is allowed by its hash; change the hash if you edit it). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Br0hsYNRGA/VLr6sSEdk/zzZHkpaUsa7esMYMj6+V8s='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://vokhpyonxigqzsuddiat.supabase.co wss://vokhpyonxigqzsuddiat.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oUabCIX2/r8JETK9kK8odzdzcWnqxOHGTSDtHPHvS1c='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://vokhpyonxigqzsuddiat.supabase.co wss://vokhpyonxigqzsuddiat.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Sanfit</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,7 +23,8 @@ function applyTheme() {
 }
 // Colour: the accent picked in Settings; a palette name on <html> (app.css holds the colours).
 function applyAccent() {
-  var a; try { a = localStorage.getItem("accent") || "purple"; } catch (e) { a = "purple"; }
+  var a; try { a = localStorage.getItem("accent") || "lilac"; } catch (e) { a = "lilac"; }
+  if (a === "purple") a = "lilac"; // the old default name
   document.documentElement.dataset.accent = a;
   return a;
 }
@@ -204,7 +205,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme
         <div class="add" style="padding-top:0">
           <span class="set-lbl">Colour</span>
           <div class="swatches" id="accent" role="radiogroup" aria-label="Colour">
-            <label><input type="radio" name="accent" value="purple"><span class="sw sw-purple"></span><i>Purple</i></label>
+            <label><input type="radio" name="accent" value="lilac"><span class="sw sw-lilac"></span><i>Lilac</i></label>
             <label><input type="radio" name="accent" value="blue"><span class="sw sw-blue"></span><i>Blue</i></label>
             <label><input type="radio" name="accent" value="teal"><span class="sw sw-teal"></span><i>Teal</i></label>
             <label><input type="radio" name="accent" value="green"><span class="sw sw-green"></span><i>Green</i></label>
