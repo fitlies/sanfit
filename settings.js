@@ -43,6 +43,12 @@ $("#theme").onchange = (e) => {
   applyTheme(); // defined in index.html so the theme is set before first paint
 };
 
+// The accent colour: changes the app at once (applyAccent is defined in index.html, before first paint).
+$("#accent").onchange = (e) => {
+  setPref("accent", e.target.value);
+  applyAccent();
+};
+
 async function currentSub() {
   return "serviceWorker" in navigator ? (await navigator.serviceWorker.ready).pushManager?.getSubscription() : null;
 }
@@ -63,6 +69,7 @@ export async function renderSettings() {
   drawPhoto();
   $("#my-name").value = S.people[S.me]?.name ?? "";
   document.querySelector(`#theme input[value="${applyTheme()}"]`).checked = true;
+  document.querySelector(`#accent input[value="${applyAccent()}"]`).checked = true;
   $("#otd").checked = pref("onThisDay") !== "off";
   const t = $("#push-text"), b = $("#push-btn");
   b.hidden = true;

@@ -16,6 +16,17 @@
   --bar: rgba(24,21,29,.94); --wall: #110E15; --doodle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23B894F2' stroke-opacity='.08' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 24c-4-6-13-2-9 5l9 8 9-8c4-7-5-11-9-5z'/%3E%3Ccircle cx='86' cy='22' r='6'/%3E%3Cpath d='M60 60l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z'/%3E%3Cpath d='M14 92q8-8 16 0t16 0'/%3E%3Cpath d='M92 88h16M100 80v16'/%3E%3C/svg%3E");
   --in: #231F2A; --out: #3D2B5A; --read: #6CB4FF; --chip: #2A2532;
 }
+/* Colour palettes chosen in Settings (data-accent on <html>): accent, the outgoing-bubble tint, and the tile chip. */
+:root[data-accent="blue"] { --accent: #2563B8; --on-accent: #fff; --out: #D8E6FA; --chip: #EAF0FA; }
+:root[data-accent="teal"] { --accent: #0E7C86; --on-accent: #fff; --out: #D3EEF0; --chip: #E6F4F5; }
+:root[data-accent="green"] { --accent: #2E7D52; --on-accent: #fff; --out: #D6EEDF; --chip: #E9F4ED; }
+:root[data-accent="rose"] { --accent: #B03468; --on-accent: #fff; --out: #FADCE8; --chip: #FBEAF1; }
+:root[data-accent="orange"] { --accent: #B4581A; --on-accent: #fff; --out: #FBE4D2; --chip: #FCEFE2; }
+:root[data-theme="dark"][data-accent="blue"] { --accent: #7FB2FF; --on-accent: #0E1A2A; --out: #243D5E; --chip: #1F2A3A; }
+:root[data-theme="dark"][data-accent="teal"] { --accent: #5FD3DC; --on-accent: #062024; --out: #1D4448; --chip: #1C3235; }
+:root[data-theme="dark"][data-accent="green"] { --accent: #6FD69B; --on-accent: #082116; --out: #1F4A33; --chip: #1E3227; }
+:root[data-theme="dark"][data-accent="rose"] { --accent: #FF8AB8; --on-accent: #2A0D1B; --out: #5A2A44; --chip: #3A2432; }
+:root[data-theme="dark"][data-accent="orange"] { --accent: #FFA96B; --on-accent: #2A1406; --out: #5A3620; --chip: #3A2A1F; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--bar); }
 button, input, textarea { font: inherit; color: inherit; }
@@ -182,6 +193,21 @@ header small { display: block; font-size: 12.5px; color: var(--muted); }
 .seg span { display: block; padding: 6px 12px; border-radius: 16px; background: var(--chip); font-size: 14px; }
 .seg input:checked + span { background: var(--accent); color: var(--on-accent); }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Colour swatches in Settings: pick the app's accent; applies at once */
+.set-lbl { font-size: 13px; color: var(--muted); }
+.swatches { display: flex; gap: 6px; }
+.swatches label { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; cursor: pointer; }
+.swatches input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.swatches .sw { width: 36px; height: 36px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.swatches i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.swatches input:checked + .sw { box-shadow: 0 0 0 2px var(--in), 0 0 0 4px var(--sw); }
+.swatches input:checked ~ i { color: var(--ink); }
+.swatches input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 4px; }
+.sw-purple { --sw: #6A3FA0; } .sw-blue { --sw: #2563B8; } .sw-teal { --sw: #0E7C86; }
+.sw-green { --sw: #2E7D52; } .sw-rose { --sw: #B03468; } .sw-orange { --sw: #B4581A; }
+:root[data-theme="dark"] .sw-purple { --sw: #B894F2; } :root[data-theme="dark"] .sw-blue { --sw: #7FB2FF; }
+:root[data-theme="dark"] .sw-teal { --sw: #5FD3DC; } :root[data-theme="dark"] .sw-green { --sw: #6FD69B; }
+:root[data-theme="dark"] .sw-rose { --sw: #FF8AB8; } :root[data-theme="dark"] .sw-orange { --sw: #FFA96B; }
 .btn { padding: 10px 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn.plain { background: none; color: var(--accent); padding-left: 0; }
 .btn.danger { background: none; color: var(--danger); padding-left: 0; }
