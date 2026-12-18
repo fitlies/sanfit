@@ -25,7 +25,8 @@ function dayCell(y, mo, d) {
   const key = localDate(new Date(y, mo, d));
   const has = S.events.some((e) => localDate(new Date(e.when_at)) === key);
   const cell = el("button", `ev-day${has ? " has" : ""}${key === todayKey() ? " today" : ""}${key === S.calDay ? " sel" : ""}`);
-  cell.append(el("span", "ev-num", String(d)), has ? el("span", "ev-dot") : null);
+  cell.append(el("span", "ev-num", String(d)));
+  if (has) cell.append(el("span", "ev-dot")); // never append null: Element.append(null) writes the text "null"
   cell.onclick = () => { S.calDay = key; changed(); };
   return cell;
 }
