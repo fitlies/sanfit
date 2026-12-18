@@ -15,6 +15,10 @@ export function dayLabel(date, now = new Date()) {
 export const timeLabel = (date) =>
   new Date(date).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
 
+// A calendar event's time line: "All day", "2:00 pm", or "2:00 pm – 3:30 pm".
+export const eventWhen = (e) =>
+  e.all_day ? "All day" : e.ends_at ? `${timeLabel(e.when_at)} – ${timeLabel(e.ends_at)}` : timeLabel(e.when_at);
+
 export const initial = (name) => (name || "?").trim().charAt(0).toUpperCase();
 
 // Key for a VAPID public key -> Uint8Array, as pushManager.subscribe wants.

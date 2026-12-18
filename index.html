@@ -314,11 +314,24 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme
         <h2 id="ev-day-label"></h2>
         <div id="ev-list"></div>
       </div>
-      <form class="card add" id="ev-form">
+      <form class="card add ev-form" id="ev-form">
         <input id="ev-title-input" class="field" placeholder="Event" maxlength="200" required aria-label="Event title">
-        <input id="ev-date" type="date" aria-label="Date">
+        <div>
+          <label class="ev-lbl" for="ev-date">Date</label>
+          <input id="ev-date" type="date">
+        </div>
         <label class="cd"><input type="checkbox" id="ev-allday"> All day</label>
-        <input id="ev-time" type="time" aria-label="Time">
+        <div class="ev-times" id="ev-times">
+          <div>
+            <label class="ev-lbl" for="ev-time">Starts</label>
+            <input id="ev-time" type="time">
+          </div>
+          <div>
+            <label class="ev-lbl" for="ev-end">Ends <span class="ev-opt">(optional)</span></label>
+            <input id="ev-end" type="time">
+          </div>
+        </div>
+        <p class="ev-err" id="ev-err" hidden></p>
         <input id="ev-note" class="field" placeholder="Note (optional)" maxlength="2000" aria-label="Note">
         <button class="btn">Add event</button>
       </form>

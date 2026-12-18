@@ -1,5 +1,5 @@
 // Calendar: the family's shared events. Everyone sees and manages them.
-import { monthGrid, monthLabel, localDate, dayLabel, timeLabel, fromLocalDate } from "./lib.js";
+import { monthGrid, monthLabel, localDate, dayLabel, fromLocalDate, eventWhen } from "./lib.js";
 import { S, sb, $, el, changed, save, loadEvents } from "./state.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -45,7 +45,7 @@ function evRow(e) {
   const row = el("div", "row");
   const main = el("span", "tmain");
   main.append(el("span", "ttitle", e.title));
-  const when = e.all_day ? "All day" : timeLabel(e.when_at);
+  const when = eventWhen(e);
   main.append(el("span", "tsub", e.note ? `${when} · ${e.note}` : when));
   row.append(main);
   const del = el("button", "del", "×");
@@ -57,7 +57,10 @@ function evRow(e) {
 
 $("#ev-prev").onclick = () => { S.calMonth = new Date(month().getFullYear(), month().getMonth() - 1, 1); S.calDay = null; changed(); };
 $("#ev-next").onclick = () => { S.calMonth = new Date(month().getFullYear(), month().getMonth() + 1, 1); S.calDay = null; changed(); };
-$("#ev-allday").oninput = (e) => { $("#ev-time").hidden = e.target.checked; };
+const showTimes = () => { $("#ev-times").hidden = $("#ev-allday").checked; $("#ev-err").hidden = true; };
+$("#ev-allday").oninput = showTimes;
+$("#ev-time").oninput = () => { $("#ev-err").hidden = true; };
+$("#ev-end").oninput = () => { $("#ev-err").hidden = true; };
 
 $("#ev-form").onsubmit = async (e) => {
   e.preventDefault();
@@ -66,12 +69,23 @@ $("#ev-form").onsubmit = async (e) => {
   const date = $("#ev-date").value || todayKey();
   const allDay = $("#ev-allday").checked;
   const time = $("#ev-time").value; // "HH:MM"
+  const end = allDay ? "" : $("#ev-end").value;
   const when_at = allDay ? new Date(`${date}T00:00`).toISOString() : new Date(`${date}T${time || "00:00"}`).toISOString();
+  let ends_at = null;
+  if (end) {
+    const endAt = new Date(`${date}T${end}`).toISOString();
+    if (endAt <= when_at) { // an end before the start is a slip, not a next-day event
+      $("#ev-err").textContent = "The end time has to be after the start time.";
+      $("#ev-err").hidden = false;
+      return;
+    }
+    ends_at = endAt;
+  }
   const note = $("#ev-note").value.trim() || null;
-  if (await save(sb.from("events").insert({ title, when_at, all_day: allDay, note }))) {
+  if (await save(sb.from("events").insert({ title, when_at, ends_at, all_day: allDay, note }))) {
     $("#ev-form").reset();
     $("#ev-allday").checked = false;
-    $("#ev-time").hidden = false;
+    showTimes();
     loadEvents();
   }
 };
