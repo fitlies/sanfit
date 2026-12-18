@@ -15,6 +15,13 @@ export function dayLabel(date, now = new Date()) {
 export const timeLabel = (date) =>
   new Date(date).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
 
+// Does a calendar event fall on this local date (YYYY-MM-DD)? Weekly events repeat every 7 days from when_at.
+export const occursOn = (e, key) => {
+  const start = localDate(new Date(e.when_at));
+  if (start === key) return true;
+  if (e.repeat !== "week" || key < start) return false;
+  return Math.round((fromLocalDate(key) - fromLocalDate(start)) / 86400000) % 7 === 0;
+};
 // A calendar event's time line: "All day", "2:00 pm", or "2:00 pm – 3:30 pm".
 export const eventWhen = (e) =>
   e.all_day ? "All day" : e.ends_at ? `${timeLabel(e.when_at)} – ${timeLabel(e.ends_at)}` : timeLabel(e.when_at);

@@ -1,5 +1,5 @@
 // Calendar: the family's shared events. Everyone sees and manages them.
-import { monthGrid, monthLabel, localDate, dayLabel, fromLocalDate, eventWhen } from "./lib.js";
+import { monthGrid, monthLabel, localDate, dayLabel, fromLocalDate, eventWhen, occursOn } from "./lib.js";
 import { S, sb, $, el, changed, save, loadEvents } from "./state.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -23,7 +23,7 @@ export function renderCalendar() {
 function dayCell(y, mo, d) {
   if (d == null) return el("span", "ev-day blank");
   const key = localDate(new Date(y, mo, d));
-  const has = S.events.some((e) => localDate(new Date(e.when_at)) === key);
+  const has = S.events.some((e) => occursOn(e, key));
   const cell = el("button", `ev-day${has ? " has" : ""}${key === todayKey() ? " today" : ""}${key === S.calDay ? " sel" : ""}`);
   cell.append(el("span", "ev-num", String(d)));
   if (has) cell.append(el("span", "ev-dot")); // never append null: Element.append(null) writes the text "null"
@@ -36,7 +36,7 @@ function renderDay() {
   const d = S.calDay;
   $("#ev-day-label").textContent = dayLabel(fromLocalDate(d));
   const list = S.events
-    .filter((e) => localDate(new Date(e.when_at)) === d)
+    .filter((e) => occursOn(e, d))
     .sort((a, b) => Date.parse(a.when_at) - Date.parse(b.when_at));
   $("#ev-list").replaceChildren(...(list.length ? list.map(evRow) : [el("p", "none", "Nothing on this day.")]));
 }
@@ -46,7 +46,8 @@ function evRow(e) {
   const main = el("span", "tmain");
   main.append(el("span", "ttitle", e.title));
   const when = eventWhen(e);
-  main.append(el("span", "tsub", e.note ? `${when} · ${e.note}` : when));
+  const sub = [when, e.repeat === "week" ? "Every week" : null, e.note].filter(Boolean).join(" · ");
+  main.append(el("span", "tsub", sub));
   row.append(main);
   const del = el("button", "del", "×");
   del.setAttribute("aria-label", `Remove "${e.title}"`);
@@ -82,7 +83,8 @@ $("#ev-form").onsubmit = async (e) => {
     ends_at = endAt;
   }
   const note = $("#ev-note").value.trim() || null;
-  if (await save(sb.from("events").insert({ title, when_at, ends_at, all_day: allDay, note }))) {
+  const repeat = $("#ev-repeat").checked ? "week" : null;
+  if (await save(sb.from("events").insert({ title, when_at, ends_at, repeat, all_day: allDay, note }))) {
     $("#ev-form").reset();
     $("#ev-allday").checked = false;
     showTimes();
