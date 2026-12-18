@@ -394,8 +394,9 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 /* The add-event form: labelled fields (date, starts, ends) so it's clear what each box is for */
 .ev-lbl { display: block; margin: 0 0 4px 2px; font-size: 12.5px; color: var(--muted); }
 .ev-opt { opacity: .8; }
-.ev-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ev-form input[type="date"], .ev-form input[type="time"] { min-height: 46px; }
+.ev-times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ev-form > div, .ev-times > div { min-width: 0; } /* grid items shrink; iOS date/time inputs have a wide intrinsic size */
+.ev-form input[type="date"], .ev-form input[type="time"] { min-height: 46px; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
 .ev-err { font-size: 13.5px; color: var(--danger); margin: -2px 2px 0; }
 
 /* Voice notes */
