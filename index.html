@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Only this app's own files may run here (the theme script below is allowed by its hash; change the hash if you edit it). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oUabCIX2/r8JETK9kK8odzdzcWnqxOHGTSDtHPHvS1c='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://vokhpyonxigqzsuddiat.supabase.co wss://vokhpyonxigqzsuddiat.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gtVcprtzBr4Q07+Kfya09SL/WMrR9mHBeuHPxQ1mqpg='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://vokhpyonxigqzsuddiat.supabase.co wss://vokhpyonxigqzsuddiat.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Sanfit</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,12 +13,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F8F6FB">
 <script>
-// Theme: "auto" follows the phone; runs before first paint so there's no flash.
+// Theme: "auto" is Light by day and Dark at night (7 pm to 7 am); runs before first paint so there's no flash.
+function isNight(now) { var h = (now || new Date()).getHours(); return h >= 19 || h < 7; }
 function applyTheme() {
   var t; try { t = localStorage.getItem("theme") || "auto"; } catch (e) { t = "auto"; }
-  var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  var dark = t === "dark" || (t === "auto" && isNight());
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#18151D" : "#F8F6FB";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#000000" : "#F8F6FB";
   return t;
 }
 // Colour: the accent picked in Settings; a palette name on <html> (app.css holds the colours).
@@ -30,7 +31,7 @@ function applyAccent() {
 }
 applyTheme();
 applyAccent();
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+setInterval(applyTheme, 30000); // Automatic flips to Dark at 7 pm and back to Light at 7 am while the app is open
 </script>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -201,7 +202,9 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme
           <label><input type="radio" name="theme" value="auto"><span>Automatic</span></label>
           <label><input type="radio" name="theme" value="light"><span>Light</span></label>
           <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
-        </div></div>
+        </div>
+        <p class="set-note">Automatic is Light by day and Dark from 7 pm to 7 am. Dark uses pure black.</p>
+        </div>
         <div class="add" style="padding-top:0">
           <span class="set-lbl">Colour</span>
           <div class="swatches" id="accent" role="radiogroup" aria-label="Colour">

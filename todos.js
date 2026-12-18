@@ -1,6 +1,6 @@
 // To-dos tab: one list per chat, with who it's for and an optional due time.
 import { dueText, whenLabel, weekday } from "./lib.js";
-import { S, sb, $, el, TICK, changed, save, chatName, nameOf, personByEmail, otherEmail, loadTodos } from "./state.js";
+import { S, sb, $, el, TICK, changed, save, chatName, nameOf, personByEmail, othersIn, loadTodos } from "./state.js";
 
 function radios(container, name, opts, cur, onPick) {
   container.replaceChildren(...opts.map(([v, label]) => {
@@ -19,8 +19,8 @@ export function renderTodos() {
   radios(pick, "todo-chat", S.chats.map((c) => [c.id, chatName(c)]), S.todoChat, (v) => { S.todoChat = v; S.assignee = ""; changed(); });
 
   const c = S.chats.find((x) => x.id === S.todoChat);
-  const other = c && personByEmail(otherEmail(c));
-  radios($("#assign"), "assignee", [["", "Anyone"], [S.me, "Me"], ...(other ? [[other.id, other.name]] : [])], S.assignee, (v) => (S.assignee = v));
+  const others = (c ? othersIn(c) : []).map((e) => personByEmail(e)).filter(Boolean); // one in a 1-to-1 chat, two in a group
+  radios($("#assign"), "assignee", [["", "Anyone"], [S.me, "Me"], ...others.map((p) => [p.id, p.name])], S.assignee, (v) => (S.assignee = v));
 
   const list = S.todos.filter((t) => t.chat_id === S.todoChat);
   const open = list.filter((t) => !t.done_at);

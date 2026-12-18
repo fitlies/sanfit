@@ -1,7 +1,7 @@
 // Chat info: tap a chat's name to open it. Search the chat, and see every photo sent in it.
 // Both ask the server, so they reach messages older than the ones kept on the phone.
 import { likePattern, cleanQuery } from "./lib.js";
-import { S, sb, $, el, changed, open, alertBox, chatName, nameOf, fillAvatar, photo, personByEmail, otherEmail, hitRow } from "./state.js";
+import { S, sb, $, el, changed, open, alertBox, chatName, chatPhoto, nameOf, fillAvatar, photo, personByEmail, hitRow } from "./state.js";
 import { openAt } from "./chat.js";
 
 const PAGE = 30;
@@ -54,7 +54,7 @@ $("#gallery-more").onclick = morePhotos;
 export function renderChatInfo() {
   const c = S.chats.find((x) => x.id === info?.chatId);
   if (!c) return;
-  fillAvatar($("#info-avatar"), chatName(c), personByEmail(otherEmail(c))?.avatar_path);
+  fillAvatar($("#info-avatar"), chatName(c), chatPhoto(c));
   $("#info-name").textContent = chatName(c);
 
   $("#gallery").replaceChildren(...(info.photos.length ? info.photos.map((m) => {

@@ -1,14 +1,13 @@
 // Chats tab: the chat list, one open chat, replies, reactions, sending text and photos.
 import { dayLabel, timeLabel, shortWhen, countdownText, nextCountdown } from "./lib.js";
-import { S, sb, $, el, TICK, changed, open, save, alertBox, photo, uploadPhoto, audioUrl, fillAvatar, chatName, nameOf, snippet, unreadIn, personByEmail, otherEmail, loadReactions } from "./state.js";
+import { S, sb, $, el, TICK, changed, open, save, alertBox, photo, uploadPhoto, audioUrl, fillAvatar, chatName, chatPhoto, nameOf, snippet, unreadIn, personByEmail, othersIn, loadReactions } from "./state.js";
 
 const TICKS = '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 6l3 3 6-7M7 8l1 1 6-7"/></svg>';
 const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 let replyTo = null, stick = true, pendingJump = null;
 let around = null, opening = 0; // around: { chatId, rows }, older messages around a search result, for this visit only
 
-const other = (c) => personByEmail(otherEmail(c)); // undefined until they join
-const joined = (c) => !!other(c);
+const joined = (c) => othersIn(c).every((e) => !!personByEmail(e)); // everyone else has joined
 
 // ---------- chat list ----------
 export function renderChatList() {
@@ -26,7 +25,7 @@ export function renderChatList() {
     );
     if (unread) body.append(el("span", "count", unread));
     const av = el("div", "avatar");
-    fillAvatar(av, chatName(c), other(c)?.avatar_path);
+    fillAvatar(av, chatName(c), chatPhoto(c));
     row.append(av, body);
     return row;
   }) : [el("p", "none", "No chats yet.")]));
@@ -82,7 +81,7 @@ visualViewport?.addEventListener("resize", fit); // keep the composer above the 
 export function renderChat() {
   const c = S.chats.find((x) => x.id === S.chatId);
   if (!c) return;
-  fillAvatar($("#partner-avatar"), chatName(c), other(c)?.avatar_path);
+  fillAvatar($("#partner-avatar"), chatName(c), chatPhoto(c));
   $("#partner-name").textContent = chatName(c);
   $("#partner-sub").textContent = joined(c) ? "" : "They'll see your messages once they join.";
   const soon = nextCountdown(S.todos, c.id);

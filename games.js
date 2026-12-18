@@ -44,7 +44,7 @@ export function renderGames() {
   const who = $("#game-who");
   who.hidden = !choosing;
   if (choosing) {
-    const people = S.chats.map((c) => [c.id, partnerIn(c.id)]).filter(([, p]) => p);
+    const people = S.chats.filter((c) => c.members.filter((e) => e !== S.myEmail).length === 1).map((c) => [c.id, partnerIn(c.id)]).filter(([, p]) => p); // games are 2-player: 1-to-1 chats only
     who.replaceChildren(el("p", "gwho-title", `Play ${GAMES[choosing].name} with`),
       ...people.map(([chatId, p]) => {
         const b = el("button", "gwho", p.name);

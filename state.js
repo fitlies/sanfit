@@ -78,9 +78,13 @@ export async function forgetThisPhone() {
 }
 
 // ---------- who's who ----------
-export const otherEmail = (c) => c.members.find((e) => e !== S.myEmail);
+export const othersIn = (c) => (c.members ?? []).filter((e) => e !== S.myEmail);
+export const otherEmail = (c) => othersIn(c)[0];
 export const personByEmail = (e) => Object.values(S.people).find((p) => p.email === e);
-export const chatName = (c) => personByEmail(otherEmail(c))?.name ?? otherEmail(c) ?? "Chat"; // email until they join
+// One other person: their name. A group chat: everyone else, "Sandy & Eliana". Email until they join.
+export const chatName = (c) => othersIn(c).map((e) => personByEmail(e)?.name ?? e).join(" & ") || "Chat";
+// A group chat has no single photo, so its circle shows initials.
+export const chatPhoto = (c) => (othersIn(c).length === 1 ? personByEmail(othersIn(c)[0])?.avatar_path ?? null : null);
 export const nameOf = (id) => (id === S.me ? "You" : S.people[id]?.name ?? "Someone");
 export const snippet = (m) => (m?.body ? m.body.slice(0, 80) : m?.image_path ? "📷 Photo" : m?.audio_path ? "🎤 Voice note" : "");
 export const unreadIn = (cid) => S.messages.filter((m) => m.chat_id === cid && m.sender !== S.me && !m.read_at).length;
