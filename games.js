@@ -1,17 +1,21 @@
 // Games tab: Tic-tac-toe, Connect Four and Memory match, against the other person in a chat or against the phone.
 // Two-player games are one row each in the database; a move sends a few hundred bytes. Games against the phone
 // stay on this phone and use no data at all.
-import { GAMES, memoryDeck } from "./games-lib.js";
-import { S, sb, $, el, changed, open, save, alertBox, fileUrl, otherEmail, personByEmail, nameOf, loadGames } from "./state.js";
+import { GAMES, memoryDeck, runningGame } from "./games-lib.js";
+import { S, sb, $, el, changed, open, save, alertBox, toast, fileUrl, otherEmail, personByEmail, nameOf, loadGames } from "./state.js";
 
 const PHONE = "phone";
-let solo = null;         // a game against the phone: { id: "phone", kind, state }. shortcut: not kept once the app closes
+let solo = {};           // games against the phone, one per kind: id "phone:<kind>" -> { id, kind, state }. shortcut: not kept once the app closes
 let choosing = null;     // the game whose "who with?" list is open
-let thinking = null;     // the phone's next move, on a short delay so you can see it
+let thinking = new Map(); // the phone's next move, on a short delay so you can see it; game id -> timer
 let lastDrop = "";       // Connect Four: the disc already animated, so a redraw doesn't drop it again
-const seen = new Map();  // Memory match: cards the phone has seen (index -> face)
+const seen = new Map();  // Memory match: cards the phone has seen, per game id -> Map(index -> face)
+const seenOf = (id) => { if (!seen.has(id)) seen.set(id, new Map()); return seen.get(id); };
 
-const current = () => (S.gameId === PHONE ? solo : S.games.find((g) => g.id === S.gameId));
+const soloId = (kind) => `${PHONE}:${kind}`;
+const isSolo = (g) => String(g.id).startsWith(`${PHONE}:`);
+const allGames = () => [...S.games, ...Object.values(solo)];
+const current = () => S.games.find((g) => g.id === S.gameId) ?? solo[S.gameId];
 const partnerIn = (chatId) => personByEmail(otherEmail(S.chats.find((c) => c.id === chatId) ?? { members: [] }));
 const who = (p) => (p === PHONE ? "The phone" : nameOf(p));
 const photosIn = (chatId) => S.messages.filter((m) => m.image_path && (chatId == null || m.chat_id === chatId)).map((m) => m.image_path);
@@ -45,22 +49,26 @@ export function renderGames() {
   who.hidden = !choosing;
   if (choosing) {
     const people = S.chats.filter((c) => c.members.filter((e) => e !== S.myEmail).length === 1).map((c) => [c.id, partnerIn(c.id)]).filter(([, p]) => p); // games are 2-player: 1-to-1 chats only
+    // One game of each kind runs at a time: a partner (or the phone) with one going can't be picked again yet.
+    const pick = (chatId, label, start) => {
+      const busy = !!runningGame(allGames(), choosing, chatId);
+      const b = el("button", "gwho", busy ? `${label} · in progress` : label);
+      b.disabled = busy;
+      if (!busy) b.onclick = start;
+      return b;
+    };
     who.replaceChildren(el("p", "gwho-title", `Play ${GAMES[choosing].name} with`),
-      ...people.map(([chatId, p]) => {
-        const b = el("button", "gwho", p.name);
-        b.onclick = () => startWith(choosing, chatId, p.id);
-        return b;
-      }),
-      Object.assign(el("button", "gwho", "The phone"), { onclick: () => startSolo(choosing) }));
+      ...people.map(([chatId, p]) => pick(chatId, p.name, () => startWith(choosing, chatId, p.id))),
+      pick(null, "The phone", () => startSolo(choosing)));
   }
 
-  const when = (g) => Date.parse(g.updated_at);
-  const list = [...S.games].sort((a, b) => (b.turn === S.me) - (a.turn === S.me) || when(b) - when(a)); // your turn first
+  const when = (g) => Date.parse(g.updated_at) || 0;
+  const list = [...allGames()].sort((a, b) => (b.turn === S.me) - (a.turn === S.me) || when(b) - when(a)); // your turn first
   $("#game-list").replaceChildren(...(list.length ? list.map((g) => {
     const row = el("div", "row grow");
     const btn = el("button", "tmain");
     btn.onclick = () => openGame(g.id);
-    btn.append(el("span", "ttitle", `${GAMES[g.kind].name} with ${partnerIn(g.chat_id)?.name ?? "someone"}`),
+    btn.append(el("span", "ttitle", `${GAMES[g.kind].name} with ${isSolo(g) ? "the phone" : partnerIn(g.chat_id)?.name ?? "someone"}`),
       el("span", "tsub" + (g.turn === S.me ? " yours" : ""), result(g.state)));
     row.append(btn);
     return row;
@@ -68,18 +76,21 @@ export function renderGames() {
 }
 
 async function startWith(kind, chatId, partner) {
+  if (runningGame(allGames(), kind, chatId)) return toast("Finish the running game of this kind first.");
   const state = fresh(kind, [S.me, partner], chatId);
   const { data, error } = await sb.from("games").insert({ chat_id: chatId, kind, state }).select().single();
-  if (error) return alertBox(error);
+  if (error) return /already running/.test(error.message) ? toast("Finish the running game of this kind first.") : alertBox(error);
   choosing = null;
   S.games = [data, ...S.games.filter((g) => g.id !== data.id)];
   openGame(data.id);
 }
 function startSolo(kind) {
+  if (runningGame(allGames(), kind, null)) return toast("Finish the running game of this kind first.");
   choosing = null;
-  seen.clear();
-  solo = { id: PHONE, kind, state: fresh(kind, [S.me, PHONE], null) };
-  openGame(PHONE);
+  const id = soloId(kind);
+  seen.delete(id);
+  solo[id] = { id, kind, state: fresh(kind, [S.me, PHONE], null) };
+  openGame(id);
 }
 export function openGame(id) {
   S.gameId = id;
@@ -92,7 +103,7 @@ export function renderGame() {
   if (!g) { $("#game-status").textContent = "This game was removed."; $("#board").replaceChildren(); return; }
   const s = g.state, [p0, p1] = s.players;
   $("#game-title").textContent = GAMES[g.kind].name;
-  $("#game-sub").textContent = g.id === PHONE ? "against the phone" : `with ${who(s.players.find((p) => p !== S.me))}`;
+  $("#game-sub").textContent = isSolo(g) ? "against the phone" : `with ${who(s.players.find((p) => p !== S.me))}`;
   $("#game-players").replaceChildren(...[[p0, "p0"], [p1, "p1"]].map(([p, cls]) => {
     const chip = el("span", `gchip ${cls}` + (s.turn === p ? " now" : ""));
     chip.append(el("span", "gmark", g.kind === "tictactoe" ? (cls === "p0" ? "✕" : "◯") : ""), el("span", null, who(p)));
@@ -101,8 +112,8 @@ export function renderGame() {
   }));
   $("#game-status").textContent = result(s);
   $("#game-status").classList.toggle("yours", s.turn === S.me);
-  $("#game-again").hidden = !!s.turn;
-  $("#game-end").textContent = g.id === PHONE ? "End game" : "Remove game";
+  $("#game-again").hidden = !!s.turn || !!runningGame(allGames(), g.kind, g.chat_id ?? null, g.id);
+  $("#game-end").textContent = isSolo(g) ? "End game" : "Remove game";
   const board = $("#board");
   board.className = `board ${g.kind}` + (s.turn === S.me ? "" : " waiting");
   board.replaceChildren(...BOARDS[g.kind](s));
@@ -151,34 +162,38 @@ async function apply(g, next) {
   g.state = { ...next, n: (g.state.n ?? 0) + 1 };
   g.turn = next.turn;
   changed();
-  if (g.id === PHONE) {
-    for (const i of [...(next.open ?? []), ...(next.shown ?? [])]) seen.set(i, next.cards[i]); // what the phone saw
-    return phoneMoves();
+  if (isSolo(g)) {
+    const cards = seenOf(g.id);
+    for (const i of [...(next.open ?? []), ...(next.shown ?? [])]) cards.set(i, next.cards[i]); // what the phone saw
+    return phoneMoves(g);
   }
   if (!(await save(sb.from("games").update({ state: g.state }).eq("id", g.id)))) loadGames(); // didn't go through: back to the real board
 }
-function phoneMoves() {
-  clearTimeout(thinking);
-  if (solo?.state.turn !== PHONE) return;
-  thinking = setTimeout(() => {
-    const s = solo.state;
-    apply(solo, GAMES[solo.kind].move(s, PHONE, GAMES[solo.kind].computer(s, PHONE, Math.random, seen)));
-  }, solo.kind === "memory" ? 900 : 450);
+function phoneMoves(g) {
+  clearTimeout(thinking.get(g.id));
+  if (g.state.turn !== PHONE) return;
+  thinking.set(g.id, setTimeout(() => {
+    thinking.delete(g.id);
+    const s = g.state, cards = seenOf(g.id);
+    apply(g, GAMES[g.kind].move(s, PHONE, GAMES[g.kind].computer(s, PHONE, Math.random, cards)));
+  }, g.kind === "memory" ? 900 : 450));
 }
 
 // Rematch: the other player starts. Memory match gets a fresh shuffle.
 $("#game-again").onclick = () => {
   const g = current();
   if (!g || g.state.turn) return;
+  if (runningGame(allGames(), g.kind, g.chat_id ?? null, g.id)) return toast("Finish the running game of this kind first.");
   const [a, b] = g.state.players;
-  seen.clear();
+  seen.delete(g.id);
   apply(g, fresh(g.kind, [b, a], g.chat_id ?? null));
 };
 $("#game-end").onclick = async () => {
   const g = current();
-  if (!g || !confirm(g.id === PHONE ? "End this game?" : "Remove this game for both of you?")) return;
-  clearTimeout(thinking);
-  if (g.id === PHONE) solo = null;
+  if (!g || !confirm(isSolo(g) ? "End this game?" : "Remove this game for both of you?")) return;
+  clearTimeout(thinking.get(g.id));
+  thinking.delete(g.id);
+  if (isSolo(g)) { delete solo[g.id]; seen.delete(g.id); }
   else if (!(await save(sb.from("games").delete().eq("id", g.id)))) return;
   S.games = S.games.filter((x) => x.id !== g.id);
   history.back();

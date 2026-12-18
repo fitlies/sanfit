@@ -20,7 +20,7 @@ export const S = {
   people: {}, chats: [], messages: [], reactions: [], todos: [], games: [], moments: [], events: [],
   screen: "home",  // a <section> id in index.html: login, name-step, home, the five tabs, or chat, chat-info, diary-entry, game
   chatId: null,    // the open chat, on the chat and chat-info screens
-  gameId: null,    // the open game, when screen is "game" ("phone" for a game against the phone)
+  gameId: null,    // the open game, when screen is "game" ("phone:<kind>" for a game against the phone)
   todoChat: null,  // whose to-do list is showing
   assignee: "",    // who a new to-do is for ("" = anyone)
   calMonth: null,  // the month the calendar shows (a Date at the 1st); null = this month
@@ -119,7 +119,7 @@ export function hitRow(m, q, label, onclick, prefix = "") {
   return row;
 }
 
-function toast(text) {
+export function toast(text) {
   const s = $("#toast");
   s.hidden = false;
   s.textContent = text;
@@ -286,7 +286,10 @@ export async function loadGames(onlyChanged = false) {
   const query = sb.from("games").select("*").order("updated_at", { ascending: false }).limit(20);
   const data = await fetchRows(newest ? query.gt("updated_at", newest) : query);
   if (!data) return;
-  S.games = newest ? [...data, ...S.games.filter((g) => !data.some((d) => d.id === g.id))] : data;
+  // Running games older than the 20 newest still count for the one-game rule, so load them too.
+  const live = !newest ? (await fetchRows(sb.from("games").select("*").not("turn", "is", null), true)) ?? [] : [];
+  const rows = [...data, ...live.filter((g) => !data.some((d) => d.id === g.id))];
+  S.games = newest ? [...data, ...S.games.filter((g) => !data.some((d) => d.id === g.id))] : rows;
   changed();
 }
 // The shared family photo album, newest first.

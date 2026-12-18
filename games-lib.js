@@ -121,3 +121,11 @@ const memory = {
 };
 
 export const GAMES = { tictactoe, connect4, memory };
+
+// One game of each kind runs at a time in each chat (and on each phone for games against the phone):
+// a game is running while it still has a turn. Finished games (turn null) don't count.
+// `games` rows: { id, chat_id, kind, state }; phone games have no chat_id.
+export function runningGame(games, kind, chatId = null, exceptId = null) {
+  return games.find((g) => g.kind === kind && (g.chat_id ?? null) === (chatId ?? null)
+    && g.id !== exceptId && g.state?.turn != null) ?? null;
+}
