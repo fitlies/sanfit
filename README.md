@@ -13,7 +13,7 @@ A private family app for Fitri, Sandy and Eliana: chats, shared to-dos, a privat
 3. Tap the confirm link in the email, then come back to the app and sign in.
 4. Enter your name, then go to **Settings** and tap **Turn on notifications**.
 
-Only muhdfitrikhamis@gmail.com, sandydandyy@gmail.com and elianachengfitri@gmail.com can create an account. There are three private chats (Fitri and Sandy, Fitri and Eliana, Sandy and Eliana), each with its own to-do list and games. Who is in which chat lives in the `chat_members` table, and only emails listed there can sign up.
+Only the three family members can create an account. There are three private chats (Fitri and Sandy, Fitri and Eliana, Sandy and Eliana), each with its own to-do list and games. Who is in which chat lives in the `chat_members` table, and only emails listed there can sign up.
 
 Forgot a password? Reset it in Supabase under **Authentication > Users**.
 
