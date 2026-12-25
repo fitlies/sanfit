@@ -1,5 +1,5 @@
 // Moments: the shared family photo album. Everyone adds photos; everyone sees them.
-import { S, sb, $, el, save, photo, uploadPhoto, loadMoments } from "./state.js";
+import { S, sb, $, el, save, deleteLater, photo, uploadPhoto, loadMoments } from "./state.js";
 
 export function renderMoments() {
   const grid = $("#moments-grid");
@@ -14,12 +14,11 @@ function momentTile(m) {
   if (m.author === S.me) {
     const x = el("button", "mx", "×");
     x.setAttribute("aria-label", "Remove photo");
-    x.onclick = async () => {
-      if (await save(sb.from("moments").delete().eq("id", m.id))) {
-        await sb.storage.from("family").remove([m.path]).catch(() => {}); // your own upload; the delete policy covers it
-        loadMoments();
-      }
-    };
+    x.onclick = () => deleteLater("moments", m.id, "Photo removed", async () => {
+      if (!(await save(sb.from("moments").delete().eq("id", m.id)))) return false;
+      await sb.storage.from("family").remove([m.path]).catch(() => {}); // your own upload; the delete policy covers it
+      return true;
+    }, loadMoments);
     tile.append(x);
   }
   return tile;

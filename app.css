@@ -225,7 +225,7 @@ header small { display: block; font-size: 12.5px; color: var(--muted); }
 .pick { margin-bottom: 14px; }
 .for { font-size: 12.5px; padding: 2px 8px; border-radius: 10px; background: var(--chip); white-space: nowrap; }
 .for.me { background: var(--out); }
-.del { color: var(--muted); width: 32px; height: 32px; }
+.del { color: var(--muted); width: 44px; height: 44px; flex: none; margin: -6px; }
 .none { padding: 14px 16px; color: var(--muted); }
 .settings p { padding: 4px 16px 12px; color: var(--muted); font-size: 14.5px; }
 .settings .add { padding-top: 6px; }
@@ -349,6 +349,11 @@ header small { display: block; font-size: 12.5px; color: var(--muted); }
 
 #toast { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 60px); z-index: 8; pointer-events: none;
   padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--wall); font-size: 14.5px; }
+#undo { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 8;
+  display: flex; align-items: center; gap: 12px; padding: 0 4px 0 14px; border-radius: 10px; background: var(--ink); color: var(--wall); font-size: 14.5px; }
+#undo[hidden] { display: none; }
+#undo span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#undo button { min-width: 64px; height: 44px; font-weight: 700; color: inherit; text-decoration: underline; }
 
 /* Long-press sheet */
 #sheet { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; }
@@ -402,6 +407,7 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
   background: linear-gradient(transparent, rgba(0,0,0,.55)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moment .mx { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
   background: rgba(0,0,0,.55); color: #fff; line-height: 1; font-size: 16px; }
+.moment .mx::after { content: ""; position: absolute; inset: -9px; }
 
 /* Calendar */
 .ev-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

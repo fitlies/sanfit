@@ -1,6 +1,6 @@
 // Calendar: the family's shared events. Everyone sees and manages them.
 import { monthGrid, monthLabel, localDate, dayLabel, fromLocalDate, eventWhen, occursOn } from "./lib.js";
-import { S, sb, $, el, changed, save, loadEvents } from "./state.js";
+import { S, sb, $, el, changed, save, deleteLater, loadEvents } from "./state.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const month = () => (S.calMonth ??= new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -51,7 +51,7 @@ function evRow(e) {
   row.append(main);
   const del = el("button", "del", "×");
   del.setAttribute("aria-label", `Remove "${e.title}"`);
-  del.onclick = async () => { if (await save(sb.from("events").delete().eq("id", e.id))) loadEvents(); };
+  del.onclick = () => deleteLater("events", e.id, `Removed "${e.title}"`, () => save(sb.from("events").delete().eq("id", e.id)), loadEvents);
   row.append(del);
   return row;
 }

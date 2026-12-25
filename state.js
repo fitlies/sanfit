@@ -214,6 +214,43 @@ async function shrink(file, max) {
 }
 
 // Runs a Supabase write; shows the error if it fails. Returns true when it worked.
+// A delete waits 6 seconds behind an Undo button, so one stray tap on a × can't lose anything the family shares.
+// Closing or leaving the app sends it straight away; if that never arrives, the item simply comes back.
+const deleting = new Set(); // "todos:12": hidden from every list, even if it reloads meanwhile
+const kept = (table, rows) => rows.filter((r) => !deleting.has(`${table}:${r.id}`));
+let sendWaiting = null; // sends the delete that still has its Undo showing
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sendWaiting?.(); });
+
+export function deleteLater(table, id, label, remove, reload) {
+  sendWaiting?.(); // one Undo at a time
+  const key = `${table}:${id}`;
+  const at = S[table].findIndex((r) => r.id === id);
+  if (at < 0) return;
+  const row = S[table][at];
+  deleting.add(key);
+  S[table] = S[table].filter((r) => r.id !== id);
+  changed();
+  const bar = $("#undo"), button = bar.querySelector("button");
+  const close = () => { clearTimeout(timer); sendWaiting = null; bar.hidden = true; };
+  const putBack = () => {
+    deleting.delete(key);
+    if (!S[table].some((r) => r.id === id)) S[table] = [...S[table].slice(0, at), row, ...S[table].slice(at)];
+    changed();
+  };
+  const send = async () => {
+    close();
+    if (await remove()) deleting.delete(key);
+    else putBack();
+    reload();
+  };
+  const timer = setTimeout(send, 6000);
+  sendWaiting = send;
+  bar.querySelector("span").textContent = label;
+  button.onclick = () => { close(); putBack(); };
+  bar.hidden = false;
+  button.focus({ preventScroll: true });
+}
+
 export async function save(query) {
   const { error } = await query;
   if (error) alertBox(error);
@@ -276,7 +313,7 @@ export async function loadReactions() {
 export async function loadTodos() {
   const data = await fetchRows(allRows(() => sb.from("todos").select("*").order("created_at").order("id")));
   if (!data) return;
-  S.todos = data;
+  S.todos = kept("todos", data);
   changed();
 }
 // The 20 most recent games at launch; on return, only games changed since (the database sets updated_at).
@@ -296,13 +333,13 @@ export async function loadGames(onlyChanged = false) {
 export async function loadMoments() {
   const data = await fetchRows(allRows(() => sb.from("moments").select("*").order("created_at", { ascending: false }).order("id", { ascending: false })));
   if (!data) return;
-  S.moments = data;
+  S.moments = kept("moments", data);
   changed();
 }
 // The family calendar: every event, soonest first.
 export async function loadEvents() {
   const data = await fetchRows(allRows(() => sb.from("events").select("*").order("when_at").order("id")));
   if (!data) return;
-  S.events = data;
+  S.events = kept("events", data);
   changed();
 }

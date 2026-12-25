@@ -1,6 +1,6 @@
 // To-dos tab: one list per chat, with who it's for and an optional due time.
 import { dueText, whenLabel, weekday } from "./lib.js";
-import { S, sb, $, el, TICK, changed, save, chatName, nameOf, personByEmail, othersIn, loadTodos } from "./state.js";
+import { S, sb, $, el, TICK, changed, save, deleteLater, chatName, nameOf, personByEmail, othersIn, loadTodos } from "./state.js";
 
 function radios(container, name, opts, cur, onPick) {
   container.replaceChildren(...opts.map(([v, label]) => {
@@ -69,7 +69,7 @@ function todoRow(t) {
   if (t.assignee && !t.done_at) r.append(el("span", "for" + (t.assignee === S.me ? " me" : ""), t.assignee === S.me ? "For you" : `For ${nameOf(t.assignee)}`));
   const d = el("button", "del", "×");
   d.setAttribute("aria-label", `Delete "${t.title}"`);
-  d.onclick = async () => { if (await save(sb.from("todos").delete().eq("id", t.id))) loadTodos(); };
+  d.onclick = () => deleteLater("todos", t.id, `Deleted "${t.title}"`, () => save(sb.from("todos").delete().eq("id", t.id)), loadTodos);
   r.append(d);
   return r;
 }
