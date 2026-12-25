@@ -43,7 +43,10 @@ setInterval(applyTheme, 30000); // Automatic flips to Dark at 7 pm and back to L
     <p id="login-hint">Sign in with your email and password.</p>
     <form id="login-form" class="add" style="padding:0">
       <input id="email" class="field" type="email" autocomplete="email" placeholder="Email" required>
-      <input id="password" class="field" type="password" autocomplete="current-password" placeholder="Password" minlength="8" required>
+      <div style="position:relative;display:flex;align-items:center">
+        <input id="password" class="field" type="password" autocomplete="current-password" placeholder="Password" minlength="8" required style="flex:1;padding-right:58px">
+        <button type="button" class="btn plain" aria-label="Show password" style="position:absolute;right:6px;padding:6px 10px;min-height:36px" onclick="var p=document.getElementById('password'),s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';this.setAttribute('aria-label',s?'Hide password':'Show password')">Show</button>
+      </div>
       <button class="btn" id="login-btn">Sign in</button>
       <button type="button" id="mode" class="btn plain">First time here? Create your password</button>
     </form>
